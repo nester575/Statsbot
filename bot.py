@@ -25,6 +25,7 @@ logger = logging.getLogger(__name__)
 BOT_TOKEN     = config.BOT_TOKEN
 DATABASE_URL  = config.DATABASE_URL
 BOSS_ID       = config.BOSS_ID
+BOSS_IDS      = config.BOSS_IDS
 ADMIN_TOKEN   = config.ADMIN_TOKEN
 PORT          = config.PORT
 BISHKEK       = config.BISHKEK

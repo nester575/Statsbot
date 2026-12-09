@@ -88,7 +88,7 @@ async def handle_answer(update: Update, context: ContextTypes.DEFAULT_TYPE):
         lines.append(f"  • {k}: {v}")
     await update.message.reply_text("\n".join(lines), reply_markup=ReplyKeyboardRemove())
 
-    if config.BOSS_ID:
+    if config.BOSS_IDS:
         # HTML + escape: ключи метрик содержат "_" (объекты_работа, план_завтра и т.д.),
         # что ломало Markdown-парсер Telegram при нечётном кол-ве "_". Тогда сообщение
         # боссу молча отбрасывалось — отчёт в БД сохранялся, но в ленте босса не появлялся.
@@ -98,12 +98,14 @@ async def handle_answer(update: Update, context: ContextTypes.DEFAULT_TYPE):
             boss_lines.append(
                 f"  {html_lib.escape(str(k))}: <code>{html_lib.escape(str(v))}</code>"
             )
-        try:
-            await context.bot.send_message(
-                config.BOSS_ID, "\n".join(boss_lines), parse_mode="HTML"
-            )
-        except Exception as e:
-            logger.error(f"Boss error: {e}")
+        boss_text = "\n".join(boss_lines)
+        # Каждому получателю отдельно: ошибка у одного (не нажал /start,
+        # заблокировал бота) не должна мешать доставке остальным.
+        for boss_id in config.BOSS_IDS:
+            try:
+                await context.bot.send_message(boss_id, boss_text, parse_mode="HTML")
+            except Exception as e:
+                logger.error(f"Boss error ({boss_id}): {e}")
 
     del user_sessions[user_id]
     return ConversationHandler.END

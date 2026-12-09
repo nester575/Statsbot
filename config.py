@@ -7,6 +7,8 @@ import pytz
 BOT_TOKEN    = os.environ["BOT_TOKEN"]
 DATABASE_URL = os.environ["DATABASE_URL"]
 BOSS_ID      = os.environ.get("BOSS_ID", "")
+# Несколько получателей отчётов через запятую: "111,222"
+BOSS_IDS     = [x.strip() for x in BOSS_ID.split(",") if x.strip()]
 ADMIN_TOKEN  = os.environ.get("ADMIN_TOKEN", "")
 PORT         = int(os.environ.get("PORT", 8080))
 DB_POOL_MIN  = int(os.environ.get("DB_POOL_MIN", "1"))

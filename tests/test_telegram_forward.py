@@ -69,3 +69,42 @@ def test_html_lib_imported_with_alias(src):
     assert "import html as html_lib" in src, (
         "must import: `import html as html_lib`"
     )
+
+
+# === Несколько получателей (BOSS_ID="111,222") ===
+
+def _parse(raw):
+    import importlib, os
+    import config
+    old = os.environ.get("BOSS_ID")
+    os.environ["BOSS_ID"] = raw
+    try:
+        importlib.reload(config)
+        return config.BOSS_IDS
+    finally:
+        if old is None:
+            os.environ.pop("BOSS_ID", None)
+        else:
+            os.environ["BOSS_ID"] = old
+        importlib.reload(config)
+
+
+@pytest.mark.parametrize("raw,expected", [
+    ("", []),
+    ("123", ["123"]),
+    ("123,8592331763", ["123", "8592331763"]),
+    (" 123 , 456 ,", ["123", "456"]),
+])
+def test_boss_ids_parsing(raw, expected):
+    """Один ID (старый формат) и несколько через запятую."""
+    assert _parse(raw) == expected
+
+
+def test_boss_forward_loops_over_all_recipients(src):
+    """Отчёт уходит каждому из BOSS_IDS, ошибка ловится на каждого отдельно."""
+    block = src[src.find("if config.BOSS_ID"):][:1500]
+    assert "for boss_id in config.BOSS_IDS" in block
+    loop = block[block.find("for boss_id"):]
+    assert loop.find("try:") < loop.find("send_message"), (
+        "try/except must be inside the loop so one failure doesn't stop others"
+    )
