@@ -324,6 +324,9 @@ async def reminder_job(context: ContextTypes.DEFAULT_TYPE):
 # Reminder scheduling (cross-thread safe)
 # ============================================================
 
+REMINDER_DAYS = (0, 1, 2, 3, 4, 5, 6)  # все дни; фильтр — is_working_day
+
+
 def _do_schedule(application, hh_mm):
     parsed = parse_hhmm(hh_mm) or (9, 0)
     h, m = parsed
@@ -332,7 +335,10 @@ def _do_schedule(application, hh_mm):
     application.job_queue.run_daily(
         reminder_job,
         time=dtime(hour=h, minute=m, tzinfo=config.BISHKEK),
-        days=(0, 1, 2, 3, 4),
+        # PTB 20+: 0=воскресенье … 6=суббота (не понедельник!). Раньше стояло
+        # (0,1,2,3,4) = вс–чт, и в пятницу напоминание не уходило.
+        # Запускаем каждый день, а рабочий/выходной решает is_working_day().
+        days=REMINDER_DAYS,
         name="reminder_job",
     )
     return h, m
